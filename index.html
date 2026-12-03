@@ -67,8 +67,13 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(100%,5
 <section class="modal hidden" id="messageModal" aria-modal="true" role="dialog">
  <div class="modal-card"><div class="success"><h3 id="messageTitle">Заявка отправлена</h3><p id="messageText">Спасибо за интерес к AUREN MUSIC.</p><button class="btn primary" data-close>Понятно</button></div></div>
 </section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=s=>document.querySelector(s);
+const supabaseClient=window.supabase.createClient(
+  'https://dsadfyebhglnaqpxxmxu.supabase.co',
+  'sb_publishable_4ArW6ENo7ew8Oocaiwx1Nw_aOh4VUhP'
+);
 function show(id){$('#'+id).classList.remove('hidden')}
 function hideAll(){$$('.modal').forEach(x=>x.classList.add('hidden'))}
 function $$(s){return [...document.querySelectorAll(s)]}
@@ -77,7 +82,34 @@ $('#statusOpen').addEventListener('click',()=>show('statusModal'));
 $$('[data-close]').forEach(b=>b.addEventListener('click',hideAll));
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)hideAll()}));
 $('#loginForm').addEventListener('submit',e=>{e.preventDefault();$('#messageTitle').textContent='Кабинет ещё готовится';$('#messageText').textContent='Вход в личный кабинет подключим после настройки авторизации AUREN MUSIC.';show('messageModal')});
-$('#applicationForm').addEventListener('submit',e=>{e.preventDefault();$('#messageTitle').textContent='Форма готова к отправке';$('#messageText').textContent='Внешняя отправка и сохранение заявок будут подключены через Supabase. Сейчас это предварительный интерфейс, заявка ещё не сохраняется.';hideAll();show('messageModal')});
+$('#applicationForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  const button=form.querySelector('button[type="submit"]');
+  const originalText=button.textContent;
+  const data=Object.fromEntries(new FormData(form).entries());
+  data.email=data.email.trim().toLowerCase();
+  button.disabled=true;
+  button.textContent='Отправляем…';
+  try{
+    const {error}=await supabaseClient.from('applications').insert([data]);
+    if(error) throw error;
+    form.reset();
+    hideAll();
+    $('#messageTitle').textContent='Заявка отправлена!';
+    $('#messageText').textContent='Спасибо! Заявка успешно поступила в AUREN MUSIC и ожидает рассмотрения.';
+    show('messageModal');
+  }catch(error){
+    $('#messageTitle').textContent='Не удалось отправить заявку';
+    $('#messageText').textContent='Проверьте подключение к интернету и попробуйте ещё раз. Если ошибка повторится, сообщите нам.';
+    hideAll();
+    show('messageModal');
+    console.error('AUREN application error:',error);
+  }finally{
+    button.disabled=false;
+    button.textContent=originalText;
+  }
+});
 $('#statusForm').addEventListener('submit',e=>{e.preventDefault();$('#messageTitle').textContent='Проверка статуса';$('#messageText').textContent='Проверка заявок заработает после подключения базы данных Supabase.';hideAll();show('messageModal')});
 </script>
 </body>
