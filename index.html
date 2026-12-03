@@ -106,6 +106,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(100%,5
    <button data-page="news">▧　Новости</button>
    <button data-page="guide">ⓘ　Инструкция</button>
    <button data-page="support">✉　Поддержка</button>
+   <button data-page="admin" id="adminNav" hidden>⚙　AUREN ADMIN</button>
   </nav>
   <div class="dash-bottom"><div class="dash-user"><strong id="dashArtistName">Артист</strong><br><span class="dash-muted" id="dashArtistEmail">Аккаунт AUREN MUSIC</span></div><button class="dash-logout" id="dashLogout">↩ Выйти</button></div>
  </aside>
@@ -139,6 +140,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(100%,5
   <div id="page-news" class="dash-page" hidden><section class="dash-section"><h3>Новости AUREN</h3><div class="dash-empty">Здесь будут новости и объявления команды.</div></section></div>
   <div id="page-guide" class="dash-page" hidden><section class="dash-section"><h3>Инструкция</h3><p class="dash-muted">Как подготовить релиз</p><ol><li>Подготовь WAV-файл в высоком качестве.</li><li>Подготовь квадратную обложку.</li><li>Проверь написание названия и имён авторов.</li><li>Отправь релиз на проверку после подключения функции подачи.</li></ol></section></div>
   <div id="page-support" class="dash-page" hidden><section class="dash-section"><h3>Поддержка</h3><p class="dash-muted">Связь с командой AUREN MUSIC</p><div class="dash-empty">Контактная форма поддержки появится здесь.</div></section></div>
+  <div id="page-admin" class="dash-page" hidden><section class="dash-section"><div class="dash-eyebrow">PRIVATE ADMINISTRATION</div><h3>Панель администратора</h3><p class="dash-muted">Управление заявками AUREN MUSIC. Доступ только для аккаунтов с ролью admin.</p><div class="dash-actions"><button class="dash-btn primary" id="refreshApplications" type="button">Обновить заявки</button></div><div id="adminApplications" class="dash-empty">Загрузка заявок…</div></section></div>
  </main>
 </section>
 
@@ -196,6 +198,9 @@ $$('[data-close]').forEach(b=>b.addEventListener('click',hideAll));
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)hideAll()}));
 let currentUser=null;
 async function openDashboard(user){
+  const {data:roleRecord,error:roleError}=await supabaseClient.from('user_roles').select('role').eq('user_id',user.id).maybeSingle();
+  if(roleError) throw roleError;
+  const isAdmin=roleRecord?.role==='admin';
   const {data:profile,error}=await supabaseClient.from('profiles')
     .select('id,artist_name').eq('id',user.id).maybeSingle();
   if(error) throw error;
@@ -206,6 +211,7 @@ async function openDashboard(user){
   currentUser=user;
   $('#dashArtistName').textContent=profile.artist_name || user.email?.split('@')[0] || 'Артист';
   $('#dashArtistEmail').textContent=user.email || '';
+  $('#adminNav').hidden=!isAdmin;
   hideAll();$('#home').style.display='none';$('#dashboard').classList.add('active');
   document.body.style.display='block';document.body.style.padding='0';document.body.style.overflow='hidden';
 }
@@ -216,7 +222,9 @@ async function closeDashboard(){
   $('#dashboard').classList.remove('active');$('#home').style.display='';
   document.body.style.display='grid';document.body.style.padding='28px 16px';document.body.style.overflow='';
 }
-function showDashPage(name){$('.dash-page').forEach(p=>p.hidden=true);$('#page-'+name).hidden=false;$('.dash-nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));const labels={overview:'Обзор',new:'Новый релиз',catalog:'Моя музыка',marketing:'Маркетинг',finance:'Финансы',news:'Новости',guide:'Инструкция',support:'Поддержка'};$('#pageTitle').textContent=labels[name]||'Обзор';$('.dash-main').scrollTop=0;}
+function showDashPage(name){if(name==='admin' && $('#adminNav').hidden)return;$('.dash-page').forEach(p=>p.hidden=true);$('#page-'+name).hidden=false;$('.dash-nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));const labels={overview:'Обзор',new:'Новый релиз',catalog:'Моя музыка',marketing:'Маркетинг',finance:'Финансы',news:'Новости',guide:'Инструкция',support:'Поддержка',admin:'AUREN ADMIN'};$('#pageTitle').textContent=labels[name]||'Обзор';$('.dash-main').scrollTop=0;if(name==='admin')loadApplications();}
+async function loadApplications(){const box=$('#adminApplications');box.textContent='Загружаем заявки…';const {data,error}=await supabaseClient.from('applications').select('*').order('created_at',{ascending:false});if(error){box.textContent='Не удалось загрузить заявки: '+error.message;return;}if(!data?.length){box.textContent='Пока нет заявок.';return;}box.textContent='';data.forEach(app=>{const card=document.createElement('article');card.className='dash-card';card.style.marginTop='12px';const title=document.createElement('h3');title.textContent=app.artist_name||'Артист';card.append(title);const details=document.createElement('p');details.className='dash-muted';details.textContent=[app.first_name,app.last_name,app.email,app.telegram,'Статус: '+(app.status||'pending')].filter(Boolean).join(' · ');card.append(details);['social_links','music_links','artist_bio','motivation'].forEach(key=>{if(app[key]){const p=document.createElement('p');p.className='dash-muted';p.style.whiteSpace='pre-wrap';p.textContent=app[key];card.append(p);}});const actions=document.createElement('div');actions.className='dash-actions';[['approved','Одобрить'],['rejected','Отклонить']].forEach(([status,label])=>{const btn=document.createElement('button');btn.className='dash-btn'+(status==='approved'?' primary':'');btn.textContent=label;btn.type='button';btn.addEventListener('click',()=>setApplicationStatus(app.id,status,btn));actions.append(btn);});card.append(actions);box.append(card);});}
+async function setApplicationStatus(id,status,button){button.disabled=true;const {error}=await supabaseClient.from('applications').update({status}).eq('id',id);button.disabled=false;if(error){alert('Не удалось обновить заявку: '+error.message);return;}loadApplications();}
 $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const button=$('#authSubmit');
@@ -244,6 +252,7 @@ supabaseClient.auth.getSession().then(async ({data,error})=>{
   }
 });
 $('.dash-nav [data-page]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.page)));
+$('#refreshApplications').addEventListener('click',loadApplications);
 $('[data-goto]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.goto)));
 $('#dashLogout').addEventListener('click',closeDashboard);$('#dashLogoutTop').addEventListener('click',closeDashboard);
 $('#demoReleaseForm').addEventListener('submit',e=>{e.preventDefault();alert('Это демонстрация интерфейса. Сохранение релизов подключим на следующем этапе.');});
