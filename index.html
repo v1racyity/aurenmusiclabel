@@ -212,7 +212,7 @@ async function openDashboard(user){
   $('#dashArtistName').textContent=profile.artist_name || user.email?.split('@')[0] || 'Артист';
   $('#dashArtistEmail').textContent=user.email || '';
   $('#adminNav').hidden=!isAdmin;
-  hideAll();$('#home').style.display='none';$('#dashboard').classList.add('active');
+  hideAll();showDashPage('overview');$('#home').style.display='none';$('#dashboard').classList.add('active');
   document.body.style.display='block';document.body.style.padding='0';document.body.style.overflow='hidden';
 }
 async function closeDashboard(){
