@@ -34,6 +34,48 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(100%,5
 #applyModal .btn:hover{border-color:#8c7654}
 #applyModal .btn.primary:hover{background:#443b2d}
 @media(max-width:480px){body{padding:18px 12px} .shell{padding:30px 22px;border-radius:20px}.modal{padding:10px} .modal-card{padding:26px 20px;border-radius:18px}.field{min-height:60px;padding:16px 18px}}
+
+/* AUREN MUSIC artist workspace — warm editorial system */
+#dashboard{display:none;position:fixed;inset:0;background:#171510;color:#eee6d8;z-index:4;overflow:hidden;font-size:14px}
+#dashboard.active{display:flex}
+#dashboard *{box-sizing:border-box}
+.dash-side{width:244px;flex:0 0 244px;background:#201d18;border-right:1px solid #40382d;padding:24px 16px;display:flex;flex-direction:column;gap:18px}
+.dash-brand{font-size:24px;letter-spacing:-1px;font-weight:850;color:#f0e7d8;padding:4px 10px 18px;border-bottom:1px solid #40382d}
+.dash-brand span{color:#b99b70}
+.dash-nav{display:grid;gap:6px}
+.dash-nav button,.dash-logout{border:0;background:transparent;color:#bcb09d;text-align:left;padding:12px 13px;border-radius:9px;font-weight:600}
+.dash-nav button.active,.dash-nav button:hover{background:#3a3023;color:#f4ead9}
+.dash-bottom{margin-top:auto;display:grid;gap:8px}
+.dash-user{padding:13px;border:1px solid #40382d;border-radius:10px;color:#eee6d8}
+.dash-logout{color:#c18c78}
+.dash-main{min-width:0;flex:1;overflow:auto;padding:30px clamp(18px,4vw,54px) 60px}
+.dash-top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:24px}
+.dash-top h1{font-size:26px;letter-spacing:-.7px;margin:0;color:#f1e8da}
+.dash-eyebrow{color:#b49b76;font-size:10px;letter-spacing:.17em;font-weight:800}
+.dash-muted{color:#a99d8b}
+.dash-hero{background:linear-gradient(125deg,#3a3023,#28231b 65%,#332b20);border:1px solid #574936;border-radius:16px;padding:28px;margin-bottom:18px}
+.dash-hero h2{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:10px 0}
+.dash-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.dash-btn{border:1px solid #66543b;border-radius:8px;background:#3c3224;color:#f4ead9;padding:11px 16px;font-weight:700}
+.dash-btn.primary{background:#b99b70;border-color:#b99b70;color:#211b13}
+.dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.dash-card{background:#211e19;border:1px solid #40382d;border-radius:13px;padding:18px;min-width:0}
+.dash-card h3{margin:0 0 8px;font-size:13px;color:#c0b29c}
+.dash-number{font-size:30px;font-weight:800;color:#f3eadb}
+.dash-section{background:#211e19;border:1px solid #40382d;border-radius:13px;padding:20px;margin-top:14px}
+.dash-section h3{margin:0 0 7px;color:#f0e7d8}
+.dash-empty{border:1px dashed #554936;border-radius:9px;padding:25px;text-align:center;color:#a99d8b;margin-top:14px}
+.dash-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dash-form label{display:grid;gap:7px;color:#c8bba7;font-size:12px;font-weight:650}
+.dash-form input,.dash-form select,.dash-form textarea{width:100%;background:#171510;color:#f0e7d8;border:1px solid #514737;border-radius:8px;padding:12px;font:inherit;min-width:0}
+.dash-form textarea{min-height:100px;resize:vertical}
+.dash-form .wide{grid-column:1/-1}
+.dash-table{width:100%;border-collapse:collapse;margin-top:12px}
+.dash-table th,.dash-table td{text-align:left;padding:12px;border-bottom:1px solid #40382d;color:#d8cbb7}
+.dash-table th{font-size:11px;color:#a99d8b}
+.dash-notice{background:#30291f;border:1px solid #574936;border-radius:9px;padding:13px;color:#c9b99f;margin-bottom:16px}
+@media(max-width:760px){#dashboard{flex-direction:column}.dash-side{width:100%;flex:0 0 auto;padding:10px 12px;gap:8px;border-right:0;border-bottom:1px solid #40382d}.dash-brand{font-size:19px;padding:2px 6px 8px;border:0}.dash-nav{display:flex;overflow:auto;gap:5px;padding-bottom:2px}.dash-nav button{white-space:nowrap;padding:9px 11px;font-size:12px}.dash-bottom{display:none}.dash-main{padding:18px 14px 40px}.dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-form{grid-template-columns:1fr}.dash-form .wide{grid-column:auto}.dash-top h1{font-size:22px}.dash-hero{padding:20px}}
+
 </style>
 </head>
 <body>
@@ -49,6 +91,55 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(100%,5
   <button class="btn" id="statusOpen">Проверить статус заявки</button>
   <p class="note">Музыка должна звучать громче границ.</p>
 </main>
+
+
+<section id="dashboard" aria-label="Кабинет артиста AUREN MUSIC">
+ <aside class="dash-side">
+  <div class="dash-brand">AUREN<span>.</span>MUSIC</div>
+  <nav class="dash-nav" aria-label="Навигация кабинета">
+   <button class="active" data-page="overview">⌂　Обзор</button>
+   <button data-page="new">＋　Новый релиз</button>
+   <button data-page="catalog">♫　Моя музыка</button>
+   <button data-page="marketing">↗　Маркетинг</button>
+   <button data-page="finance">▤　Финансы</button>
+   <button data-page="news">▧　Новости</button>
+   <button data-page="guide">ⓘ　Инструкция</button>
+   <button data-page="support">✉　Поддержка</button>
+  </nav>
+  <div class="dash-bottom"><div class="dash-user"><strong>Артист</strong><br><span class="dash-muted">Демонстрационный профиль</span></div><button class="dash-logout" id="dashLogout">↩ Выйти</button></div>
+ </aside>
+ <main class="dash-main">
+  <div class="dash-top"><div><div class="dash-eyebrow">AUREN MUSIC / ARTIST SPACE</div><h1 id="pageTitle">Обзор</h1></div><button class="dash-btn" id="dashLogoutTop">Выйти</button></div>
+  <div class="dash-notice">Демонстрационный интерфейс. Реальная авторизация, хранение релизов и финансовые данные ещё подключаются.</div>
+  <div id="page-overview" class="dash-page">
+   <section class="dash-hero"><div class="dash-eyebrow">INDEPENDENT MUSIC DISTRIBUTION</div><h2>Добро пожаловать<br>в AUREN MUSIC.</h2><div class="dash-muted">Твоя музыка. Твой путь. Одна платформа для управления релизами.</div><div class="dash-actions"><button class="dash-btn primary" data-goto="new">＋ Новый релиз</button><button class="dash-btn" data-goto="catalog">Открыть каталог</button></div></section>
+   <div class="dash-grid"><div class="dash-card"><h3>Всего релизов</h3><div class="dash-number">—</div><span class="dash-muted">Пока нет данных</span></div><div class="dash-card"><h3>На модерации</h3><div class="dash-number">—</div><span class="dash-muted">Ожидают проверки</span></div><div class="dash-card"><h3>Опубликовано</h3><div class="dash-number">—</div><span class="dash-muted">В каталоге</span></div><div class="dash-card"><h3>Требует внимания</h3><div class="dash-number">—</div><span class="dash-muted">Нет данных</span></div></div>
+   <section class="dash-section"><h3>Последняя активность</h3><div class="dash-empty">Здесь появятся события по твоим релизам.</div></section>
+  </div>
+  <div id="page-new" class="dash-page" hidden>
+   <section class="dash-section"><h3>Новый релиз</h3><p class="dash-muted">Подготовь информацию о музыке. Сохранение и отправка пока работают как демонстрация интерфейса.</p>
+    <form class="dash-form" id="demoReleaseForm">
+     <label>Название релиза *<input required placeholder="Название трека или альбома"></label>
+     <label>Основной исполнитель *<input required placeholder="Имя артиста"></label>
+     <label>Тип релиза<select><option>Сингл</option><option>EP</option><option>Альбом</option></select></label>
+     <label>Жанр<select><option>Выберите жанр</option><option>Pop</option><option>Hip-Hop</option><option>Electronic</option><option>Rock</option><option>Other</option></select></label>
+     <label>Язык релиза<select><option>Выберите язык</option><option>Русский</option><option>Английский</option><option>Другой</option><option>Инструментальный</option></select></label>
+     <label>Дата релиза<input type="date"></label>
+     <label class="wide">Аудиофайл (WAV)<input type="file" accept=".wav,audio/wav"></label>
+     <label class="wide">Обложка релиза<input type="file" accept="image/*"></label>
+     <label class="wide">Авторы и дополнительная информация<textarea placeholder="Автор текста, композитор, продюсер и другие сведения"></textarea></label>
+     <div class="wide dash-actions"><button class="dash-btn primary" type="submit">Сохранить черновик</button><button class="dash-btn" type="button" data-goto="overview">Отмена</button></div>
+    </form>
+   </section>
+  </div>
+  <div id="page-catalog" class="dash-page" hidden><section class="dash-section"><h3>Моя музыка</h3><p class="dash-muted">Каталог релизов артиста</p><div class="dash-empty">Релизы появятся здесь после подключения системы хранения и модерации.</div></section></div>
+  <div id="page-marketing" class="dash-page" hidden><section class="dash-section"><h3>Маркетинг</h3><p class="dash-muted">Инструменты продвижения музыки</p><div class="dash-grid"><div class="dash-card"><h3>Smart Links</h3><p class="dash-muted">Единая ссылка на площадки</p></div><div class="dash-card"><h3>Промо-материалы</h3><p class="dash-muted">Материалы для продвижения</p></div></div><div class="dash-empty">Инструменты маркетинга будут доступны после подключения.</div></section></div>
+  <div id="page-finance" class="dash-page" hidden><section class="dash-section"><h3>Финансы</h3><p class="dash-muted">Отчёты и начисления</p><div class="dash-empty">Финансовые отчёты пока не подключены.</div></section></div>
+  <div id="page-news" class="dash-page" hidden><section class="dash-section"><h3>Новости AUREN</h3><div class="dash-empty">Здесь будут новости и объявления команды.</div></section></div>
+  <div id="page-guide" class="dash-page" hidden><section class="dash-section"><h3>Инструкция</h3><p class="dash-muted">Как подготовить релиз</p><ol><li>Подготовь WAV-файл в высоком качестве.</li><li>Подготовь квадратную обложку.</li><li>Проверь написание названия и имён авторов.</li><li>Отправь релиз на проверку после подключения функции подачи.</li></ol></section></div>
+  <div id="page-support" class="dash-page" hidden><section class="dash-section"><h3>Поддержка</h3><p class="dash-muted">Связь с командой AUREN MUSIC</p><div class="dash-empty">Контактная форма поддержки появится здесь.</div></section></div>
+ </main>
+</section>
 
 <section class="modal hidden" id="applyModal" aria-modal="true" role="dialog" aria-labelledby="applyTitle">
  <div class="modal-card">
@@ -102,7 +193,14 @@ $('#applyOpen').addEventListener('click',()=>show('applyModal'));
 $('#statusOpen').addEventListener('click',()=>show('statusModal'));
 $$('[data-close]').forEach(b=>b.addEventListener('click',hideAll));
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)hideAll()}));
-$('#loginForm').addEventListener('submit',e=>{e.preventDefault();$('#messageTitle').textContent='Кабинет ещё готовится';$('#messageText').textContent='Вход в личный кабинет подключим после настройки авторизации AUREN MUSIC.';show('messageModal')});
+function openDemoDashboard(){hideAll();$('#home').style.display='none';$('#dashboard').classList.add('active');document.body.style.display='block';document.body.style.padding='0';document.body.style.overflow='hidden';}
+function closeDemoDashboard(){$('#dashboard').classList.remove('active');$('#home').style.display='';document.body.style.display='grid';document.body.style.padding='28px 16px';document.body.style.overflow='';}
+function showDashPage(name){$('.dash-page').forEach(p=>p.hidden=true);$('#page-'+name).hidden=false;$('.dash-nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));const labels={overview:'Обзор',new:'Новый релиз',catalog:'Моя музыка',marketing:'Маркетинг',finance:'Финансы',news:'Новости',guide:'Инструкция',support:'Поддержка'};$('#pageTitle').textContent=labels[name]||'Обзор';$('.dash-main').scrollTop=0;}
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();openDemoDashboard()});
+$('.dash-nav [data-page]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.page)));
+$('[data-goto]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.goto)));
+$('#dashLogout').addEventListener('click',closeDemoDashboard);$('#dashLogoutTop').addEventListener('click',closeDemoDashboard);
+$('#demoReleaseForm').addEventListener('submit',e=>{e.preventDefault();alert('Это демонстрация интерфейса. Сохранение релизов подключим на следующем этапе.');});
 $('#applicationForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const form=e.currentTarget;
