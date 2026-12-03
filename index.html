@@ -83,10 +83,13 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(100%,5
   <h1 class="brand">AUREN<span>.</span>MUSIC</h1>
   <p class="sub">Independent music distribution</p>
   <form id="loginForm">
-    <input class="field" type="email" placeholder="Электронная почта" autocomplete="username" aria-label="Электронная почта">
-    <input class="field" type="password" placeholder="Пароль" autocomplete="current-password" aria-label="Пароль">
-    <button class="btn primary" type="submit">Войти в кабинет</button>
+    <input class="field hidden" id="artistNameInput" type="text" placeholder="Творческий псевдоним" autocomplete="nickname" aria-label="Творческий псевдоним">
+    <input class="field" id="authEmail" type="email" placeholder="Электронная почта" autocomplete="username" aria-label="Электронная почта" required>
+    <input class="field" id="authPassword" type="password" placeholder="Пароль (минимум 6 символов)" autocomplete="current-password" aria-label="Пароль" minlength="6" required>
+    <button class="btn primary" id="authSubmit" type="submit">Войти в кабинет</button>
   </form>
+  <button class="btn" id="authToggle" type="button">Создать аккаунт</button>
+  <p class="note" id="authHint" aria-live="polite">Войдите, используя данные своего аккаунта AUREN MUSIC.</p>
   <button class="btn" id="applyOpen">Подать заявку на подключение</button>
   <button class="btn" id="statusOpen">Проверить статус заявки</button>
   <p class="note">Музыка должна звучать громче границ.</p>
@@ -106,11 +109,11 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{width:min(100%,5
    <button data-page="guide">ⓘ　Инструкция</button>
    <button data-page="support">✉　Поддержка</button>
   </nav>
-  <div class="dash-bottom"><div class="dash-user"><strong>Артист</strong><br><span class="dash-muted">Демонстрационный профиль</span></div><button class="dash-logout" id="dashLogout">↩ Выйти</button></div>
+  <div class="dash-bottom"><div class="dash-user"><strong id="dashArtistName">Артист</strong><br><span class="dash-muted" id="dashArtistEmail">Аккаунт AUREN MUSIC</span></div><button class="dash-logout" id="dashLogout">↩ Выйти</button></div>
  </aside>
  <main class="dash-main">
   <div class="dash-top"><div><div class="dash-eyebrow">AUREN MUSIC / ARTIST SPACE</div><h1 id="pageTitle">Обзор</h1></div><button class="dash-btn" id="dashLogoutTop">Выйти</button></div>
-  <div class="dash-notice">Демонстрационный интерфейс. Реальная авторизация, хранение релизов и финансовые данные ещё подключаются.</div>
+  <div class="dash-notice">Аккаунт защищён авторизацией AUREN MUSIC. Разделы релизов, финансов и маркетинга подключаются поэтапно.</div>
   <div id="page-overview" class="dash-page">
    <section class="dash-hero"><div class="dash-eyebrow">INDEPENDENT MUSIC DISTRIBUTION</div><h2>Добро пожаловать<br>в AUREN MUSIC.</h2><div class="dash-muted">Твоя музыка. Твой путь. Одна платформа для управления релизами.</div><div class="dash-actions"><button class="dash-btn primary" data-goto="new">＋ Новый релиз</button><button class="dash-btn" data-goto="catalog">Открыть каталог</button></div></section>
    <div class="dash-grid"><div class="dash-card"><h3>Всего релизов</h3><div class="dash-number">—</div><span class="dash-muted">Пока нет данных</span></div><div class="dash-card"><h3>На модерации</h3><div class="dash-number">—</div><span class="dash-muted">Ожидают проверки</span></div><div class="dash-card"><h3>Опубликовано</h3><div class="dash-number">—</div><span class="dash-muted">В каталоге</span></div><div class="dash-card"><h3>Требует внимания</h3><div class="dash-number">—</div><span class="dash-muted">Нет данных</span></div></div>
@@ -193,13 +196,82 @@ $('#applyOpen').addEventListener('click',()=>show('applyModal'));
 $('#statusOpen').addEventListener('click',()=>show('statusModal'));
 $$('[data-close]').forEach(b=>b.addEventListener('click',hideAll));
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)hideAll()}));
-function openDemoDashboard(){hideAll();$('#home').style.display='none';$('#dashboard').classList.add('active');document.body.style.display='block';document.body.style.padding='0';document.body.style.overflow='hidden';}
-function closeDemoDashboard(){$('#dashboard').classList.remove('active');$('#home').style.display='';document.body.style.display='grid';document.body.style.padding='28px 16px';document.body.style.overflow='';}
+let authMode='login';
+let currentUser=null;
+function openDashboard(user){
+  currentUser=user;
+  const artistName=user.user_metadata?.artist_name || user.email?.split('@')[0] || 'Артист';
+  $('#dashArtistName').textContent=artistName;
+  $('#dashArtistEmail').textContent=user.email || '';
+  hideAll();$('#home').style.display='none';$('#dashboard').classList.add('active');
+  document.body.style.display='block';document.body.style.padding='0';document.body.style.overflow='hidden';
+  const profile={id:user.id,artist_name:artistName};
+  supabaseClient.from('profiles').upsert(profile,{onConflict:'id'}).then(({error})=>{
+    if(error) console.error('AUREN profile save error:',error);
+  });
+}
+async function closeDashboard(){
+  const {error}=await supabaseClient.auth.signOut();
+  if(error){console.error('AUREN sign out error:',error);return;}
+  currentUser=null;
+  $('#dashboard').classList.remove('active');$('#home').style.display='';
+  document.body.style.display='grid';document.body.style.padding='28px 16px';document.body.style.overflow='';
+}
 function showDashPage(name){$('.dash-page').forEach(p=>p.hidden=true);$('#page-'+name).hidden=false;$('.dash-nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));const labels={overview:'Обзор',new:'Новый релиз',catalog:'Моя музыка',marketing:'Маркетинг',finance:'Финансы',news:'Новости',guide:'Инструкция',support:'Поддержка'};$('#pageTitle').textContent=labels[name]||'Обзор';$('.dash-main').scrollTop=0;}
-$('#loginForm').addEventListener('submit',e=>{e.preventDefault();openDemoDashboard()});
+$('#authToggle').addEventListener('click',()=>{
+  authMode=authMode==='login'?'signup':'login';
+  $('#artistNameInput').classList.toggle('hidden',authMode==='login');
+  $('#artistNameInput').required=authMode==='signup';
+  $('#authSubmit').textContent=authMode==='login'?'Войти в кабинет':'Зарегистрироваться';
+  $('#authToggle').textContent=authMode==='login'?'Создать аккаунт':'Уже есть аккаунт? Войти';
+  $('#authHint').textContent=authMode==='login'?'Войдите, используя данные своего аккаунта AUREN MUSIC.':'Укажите псевдоним, почту и пароль. На почту может прийти письмо для подтверждения.';
+});
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=$('#authSubmit');
+  const email=$('#authEmail').value.trim().toLowerCase();
+  const password=$('#authPassword').value;
+  const artistName=$('#artistNameInput').value.trim();
+  button.disabled=true;
+  button.textContent=authMode==='login'?'Входим…':'Создаём аккаунт…';
+  try{
+    if(authMode==='signup'){
+      const {data,error}=await supabaseClient.auth.signUp({
+        email,password,
+        options:{data:{artist_name:artistName}}
+      });
+      if(error) throw error;
+      if(data.session && data.user){openDashboard(data.user);$('#authHint').textContent='Аккаунт создан. Добро пожаловать в AUREN MUSIC!';}
+      else{
+        $('#messageTitle').textContent='Проверьте электронную почту';
+        $('#messageText').textContent='Мы отправили письмо для подтверждения регистрации. Перейдите по ссылке в письме, затем войдите в кабинет.';
+        hideAll();show('messageModal');
+      }
+    }else{
+      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+      if(error) throw error;
+      openDashboard(data.user);
+    }
+  }catch(error){
+    $('#messageTitle').textContent='Не удалось выполнить вход';
+    $('#messageText').textContent=error.message || 'Проверьте почту и пароль, затем попробуйте ещё раз.';
+    hideAll();show('messageModal');
+    console.error('AUREN authentication error:',error);
+  }finally{
+    button.disabled=false;
+    button.textContent=authMode==='login'?'Войти в кабинет':'Зарегистрироваться';
+  }
+});
+supabaseClient.auth.getSession().then(({data,error})=>{
+  if(error) console.error('AUREN session error:',error);
+  if(data.session?.user) openDashboard(data.session.user);
+});
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_IN' && session?.user && !currentUser) openDashboard(session.user);
+});
 $('.dash-nav [data-page]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.page)));
 $('[data-goto]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.goto)));
-$('#dashLogout').addEventListener('click',closeDemoDashboard);$('#dashLogoutTop').addEventListener('click',closeDemoDashboard);
+$('#dashLogout').addEventListener('click',closeDashboard);$('#dashLogoutTop').addEventListener('click',closeDashboard);
 $('#demoReleaseForm').addEventListener('submit',e=>{e.preventDefault();alert('Это демонстрация интерфейса. Сохранение релизов подключим на следующем этапе.');});
 $('#applicationForm').addEventListener('submit',async e=>{
   e.preventDefault();
