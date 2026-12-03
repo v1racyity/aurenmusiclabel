@@ -244,13 +244,8 @@ $('#loginForm').addEventListener('submit',async e=>{
     button.disabled=false;button.textContent='Войти в кабинет';
   }
 });
-supabaseClient.auth.getSession().then(async ({data,error})=>{
-  if(error) console.error('AUREN session error:',error);
-  if(data.session?.user){
-    try{await openDashboard(data.session.user);}
-    catch(e){$('#messageTitle').textContent='Доступ пока закрыт';$('#messageText').textContent=e.message;hideAll();show('messageModal');}
-  }
-});
+// Всегда показываем стартовую страницу со входом.
+ // Кабинет открывается только после ручного нажатия «Войти в кабинет».
 $('.dash-nav [data-page]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.page)));
 $('#refreshApplications').addEventListener('click',loadApplications);
 $('[data-goto]').forEach(b=>b.addEventListener('click',()=>showDashPage(b.dataset.goto)));
